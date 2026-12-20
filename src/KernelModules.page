@@ -1,0 +1,173 @@
+Menu="Utilities"
+Title="Kernel Modules"
+Icon="microchip"
+Tag="microchip"
+Markdown="false"
+---
+<style>
+  #km-table { width: 100%; }
+  #km-table td, #km-table th { vertical-align: middle; padding: 6px 8px; text-align: left; }
+  #km-table td.km-desc { opacity: .75; font-size: 0.9em; }
+  .km-state { white-space: nowrap; }
+  .km-on  { color: #4caf50; }
+  .km-off { opacity: .7; }
+  .km-bad { color: #e53935; }
+  #km-msg { margin: 10px 0; min-height: 1.4em; }
+  #km-results div, #km-suggest div { padding: 4px 6px; cursor: pointer; border-bottom: 1px solid rgba(128,128,128,.25); }
+  #km-results div:hover, #km-suggest div:hover { background: rgba(128,128,128,.15); }
+  #km-results { max-height: 260px; overflow-y: auto; margin-top: 6px; }
+  .km-cat { opacity: .6; font-size: .85em; margin-left: 8px; }
+  input.km-params { width: 16em; }
+</style>
+
+<p>Manage optional kernel drivers. Modules marked <b>Load at boot</b> are loaded each time the server starts,
+before the array comes up. Unloading never forces a module out: if it is in use, the unload is refused.
+Kernel: <b id="km-kernel">...</b></p>
+
+<div id="km-msg"></div>
+
+<table id="km-table" class="tablesorter">
+  <thead><tr>
+    <th>Module</th><th>Description</th><th>State</th><th>Load at boot</th><th>Parameters</th><th></th>
+  </tr></thead>
+  <tbody id="km-body"><tr><td colspan="6">Loading...</td></tr></tbody>
+</table>
+
+<h3>Add a module</h3>
+<input type="text" id="km-search" placeholder="Search all modules for this kernel (e.g. edac, ipmi, hwmon)" style="width: 28em;">
+<div id="km-results"></div>
+
+<h3>Suggested</h3>
+<div id="km-suggest"></div>
+
+<script>
+(function () {
+  var API = '/plugins/kernelmods/include/exec.php';
+  var SUGGEST = [
+    ['sb_edac', 'ECC error counters: Intel Xeon E5/E7 v1-v4 (Sandy Bridge to Broadwell-EP)'],
+    ['skx_edac', 'ECC error counters: Intel Xeon Skylake / Cascade Lake'],
+    ['i10nm_edac', 'ECC error counters: Intel Ice Lake / Sapphire Rapids servers'],
+    ['ie31200_edac', 'ECC error counters: Intel Xeon E3 / small-server platforms'],
+    ['amd64_edac', 'ECC error counters: AMD Ryzen / EPYC / Threadripper'],
+    ['acpi_ipmi', 'ACPI IPMI operation region support'],
+    ['ipmi_si', 'IPMI system interface driver'],
+    ['ipmi_devintf', 'IPMI /dev/ipmi0 device interface'],
+    ['coretemp', 'Intel CPU temperature sensors'],
+    ['k10temp', 'AMD CPU temperature sensors'],
+    ['nct6775', 'Nuvoton Super I/O fan and temperature sensors'],
+    ['drivetemp', 'Drive temperatures through hwmon'],
+    ['i2c-dev', 'I2C device nodes in /dev']
+  ];
+  var available = null, configured = {};
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function msg(text, bad) { $('#km-msg').html('<span class="' + (bad ? 'km-bad' : 'km-on') + '">' + esc(text) + '</span>'); }
+  function api(action, data) {
+    return $.ajax({ url: API, type: 'POST', dataType: 'json',
+      data: $.extend({ action: action, csrf_token: csrf_token }, data || {}) });
+  }
+  function fail(xhr) {
+    var t = 'Request failed';
+    try { t = JSON.parse(xhr.responseText).error || t; } catch (e) { if (xhr.responseText) t = xhr.responseText.substring(0, 300); }
+    msg(t, true);
+  }
+
+  function stateHtml(m) {
+    if (!m.exists) return '<span class="km-bad">Not found for this kernel</span>';
+    if (m.builtin) return '<span class="km-on">Built into kernel</span>';
+    if (m.loaded) return '<span class="km-on">Loaded</span>' + (m.refcnt ? ' <span class="km-off">(' + m.refcnt + ' in use)</span>' : '');
+    return '<span class="km-off">Not loaded</span>';
+  }
+
+  function render(data) {
+    $('#km-kernel').text(data.kernel);
+    configured = {};
+    var rows = data.modules;
+    if (!rows.length) { $('#km-body').html('<tr><td colspan="6">No modules configured yet. Add one below.</td></tr>'); renderSuggest(); return; }
+    var html = '';
+    rows.forEach(function (m) {
+      configured[m.name] = true;
+      var n = esc(m.name);
+      html += '<tr data-name="' + n + '">' +
+        '<td><b>' + n + '</b></td>' +
+        '<td class="km-desc">' + esc(m.description || '') + '</td>' +
+        '<td class="km-state">' + stateHtml(m) + '</td>' +
+        '<td><input type="checkbox" class="km-boot"' + (m.enabled ? ' checked' : '') + '></td>' +
+        '<td><input type="text" class="km-params" value="' + esc(m.params) + '" placeholder="optional, e.g. opt=1"> ' +
+          '<button class="km-saveparams">Save</button></td>' +
+        '<td style="white-space:nowrap">' +
+          (m.builtin ? '' : (m.loaded ? '<button class="km-unload">Unload</button> ' : '<button class="km-load"' + (m.exists ? '' : ' disabled') + '>Load now</button> ')) +
+          '<button class="km-remove">Remove</button></td></tr>';
+    });
+    $('#km-body').html(html);
+    renderSuggest();
+  }
+
+  function renderSuggest() {
+    var html = '';
+    SUGGEST.forEach(function (s) {
+      if (configured[s[0]]) return;
+      html += '<div data-name="' + esc(s[0]) + '"><b>' + esc(s[0]) + '</b><span class="km-cat">' + esc(s[1]) + '</span></div>';
+    });
+    $('#km-suggest').html(html || '<span class="km-off">All suggestions are already configured.</span>');
+  }
+
+  function reload() { return api('list').done(render).fail(fail); }
+
+  function add(name) {
+    api('save', { name: name, enabled: '0', params: '' }).done(function () {
+      msg('Added ' + name + '. Use "Load now" and tick "Load at boot" when ready.');
+      $('#km-search').val(''); $('#km-results').empty();
+      reload();
+    }).fail(fail);
+  }
+
+  function row(el) { return $(el).closest('tr').data('name'); }
+
+  $('#km-body').on('change', '.km-boot', function () {
+    var n = row(this), p = $(this).closest('tr').find('.km-params').val();
+    api('save', { name: n, enabled: this.checked ? '1' : '0', params: p })
+      .done(function () { msg((this.checked ? 'Will load ' : 'Will not load ') + n + ' at boot.'); }.bind(this)).fail(fail);
+  });
+  $('#km-body').on('click', '.km-saveparams', function () {
+    var n = row(this), p = $(this).closest('tr').find('.km-params').val();
+    api('save', { name: n, params: p }).done(function () { msg('Saved parameters for ' + n + '. They apply the next time the module loads.'); }).fail(fail);
+  });
+  $('#km-body').on('click', '.km-load', function () {
+    var n = row(this);
+    api('load', { name: n }).done(function () { msg('Loaded ' + n + '.'); reload(); }).fail(function (x) { fail(x); reload(); });
+  });
+  $('#km-body').on('click', '.km-unload', function () {
+    var n = row(this);
+    api('unload', { name: n }).done(function () { msg('Unloaded ' + n + '.'); reload(); }).fail(function (x) { fail(x); reload(); });
+  });
+  $('#km-body').on('click', '.km-remove', function () {
+    var n = row(this);
+    if (!confirm('Remove ' + n + ' from this list? It will not be unloaded now, but will no longer load at boot.')) return;
+    api('remove', { name: n }).done(function () { msg('Removed ' + n + '.'); reload(); }).fail(fail);
+  });
+  $('#km-suggest').on('click', 'div', function () { add($(this).data('name')); });
+  $('#km-results').on('click', 'div', function () { add($(this).data('name')); });
+
+  var timer = null;
+  $('#km-search').on('input', function () {
+    var q = this.value.trim().toLowerCase();
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (q.length < 2) { $('#km-results').empty(); return; }
+      var go = function () {
+        var hits = available.filter(function (m) { return m.name.toLowerCase().indexOf(q) !== -1 || m.cat.toLowerCase().indexOf(q) !== -1; });
+        var html = hits.slice(0, 60).map(function (m) {
+          return '<div data-name="' + esc(m.name) + '"><b>' + esc(m.name) + '</b>' + (configured[m.name] ? ' <span class="km-off">(configured)</span>' : '') +
+                 '<span class="km-cat">' + esc(m.cat) + '</span></div>';
+        }).join('');
+        if (hits.length > 60) html += '<div style="cursor:default" class="km-off">' + (hits.length - 60) + ' more, keep typing to narrow down</div>';
+        $('#km-results').html(html || '<div class="km-off" style="cursor:default">No matches</div>');
+      };
+      if (available) go(); else api('available').done(function (d) { available = d.modules; go(); }).fail(fail);
+    }, 200);
+  });
+
+  reload();
+})();
+</script>
