@@ -21,7 +21,11 @@ Plugins → Install Plugin, paste:
 https://raw.githubusercontent.com/joshmans/unraid-kernel-modules/main/kernelmods.plg
 ```
 
-Requires Unraid 6.12.0 or newer. Removing the plugin leaves loaded modules alone and keeps your saved list.
+Developed and tested on Unraid 7.4.1: install, load, unload, the boot-time load and reinstall were exercised on a real server, and the
+backend's input checks were tried with hostile input. The page itself uses only long-standing Unraid page and CSRF mechanisms, so it
+should work on 6.12 and newer (the declared minimum), but that is untested. A full reboot test was not done before release.
+
+Removing the plugin leaves loaded modules alone and keeps your saved list.
 
 ## Build
 
