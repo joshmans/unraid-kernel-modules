@@ -274,7 +274,7 @@ function available() {
     return $list;
 }
 
-$action = $_POST['action'] ?? $_GET['action'] ?? '';
+$action = $_POST['action'] ?? '';   // POST only: Unraid checks the CSRF token on POST, not on GET
 $name   = $_POST['name'] ?? '';
 
 switch ($action) {
