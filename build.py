@@ -2,7 +2,7 @@
 """Builds kernelmods.plg (self-contained: all files are inlined) from ./src."""
 import pathlib, sys
 
-VERSION = "2026.12.20b"
+VERSION = "2026.12.22"
 root = pathlib.Path(__file__).parent
 src = root / "src"
 DEST = "/usr/local/emhttp/plugins/kernelmods"
@@ -35,6 +35,9 @@ plg = f'''<?xml version="1.0" standalone="yes"?>
 
 <CHANGES>
 ###{VERSION}
+- Actions are accepted from POST requests only, so a link cannot run the boot script
+
+###2026.12.20b
 - Published on GitHub; update checks enabled
 
 ###2026.12.20a
