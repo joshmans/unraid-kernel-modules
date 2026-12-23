@@ -4,12 +4,15 @@
 <!ENTITY author "joshmans">
 <!ENTITY github "joshmans/unraid-kernel-modules">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/kernelmods.plg">
-<!ENTITY version "2026.12.20b">
+<!ENTITY version "2026.12.22">
 <!ENTITY launch "Utilities/KernelModules">
 ]>
 <PLUGIN name="&name;" author="&author;" version="&version;" launch="&launch;" pluginURL="&pluginURL;" support="https://github.com/&github;/issues" icon="microchip" min="6.12.0">
 
 <CHANGES>
+###2026.12.22
+- Actions are accepted from POST requests only, so a link cannot run the boot script
+
 ###2026.12.20b
 - Published on GitHub; update checks enabled
 
