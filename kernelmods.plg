@@ -4,12 +4,15 @@
 <!ENTITY author "joshmans">
 <!ENTITY github "joshmans/unraid-kernel-modules">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/kernelmods.plg">
-<!ENTITY version "2026.12.22">
+<!ENTITY version "2026.12.22a">
 <!ENTITY launch "Utilities/KernelModules">
 ]>
 <PLUGIN name="&name;" author="&author;" version="&version;" launch="&launch;" pluginURL="&pluginURL;" support="https://github.com/&github;/issues" icon="microchip" min="6.12.0">
 
 <CHANGES>
+###2026.12.22a
+- Updating now replaces the installed files; before, the old ones kept running until a reboot
+
 ###2026.12.22
 - Actions are accepted from POST requests only, so a link cannot run the boot script
 
@@ -25,6 +28,8 @@
 
 <FILE Run="/bin/bash">
 <INLINE>
+# Unraid skips inline files that already exist, so clear the old ones or an update keeps running them
+rm -rf /usr/local/emhttp/plugins/kernelmods
 mkdir -p /boot/config/plugins/kernelmods
 [ -f /boot/config/plugins/kernelmods/modules.conf ] || echo "# Managed by the Kernel Modules plugin: name|load at boot (1/0)|parameters" &gt; /boot/config/plugins/kernelmods/modules.conf
 </INLINE>

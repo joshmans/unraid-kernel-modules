@@ -2,7 +2,7 @@
 """Builds kernelmods.plg (self-contained: all files are inlined) from ./src."""
 import pathlib, sys
 
-VERSION = "2026.12.22"
+VERSION = "2026.12.22a"
 root = pathlib.Path(__file__).parent
 src = root / "src"
 DEST = "/usr/local/emhttp/plugins/kernelmods"
@@ -35,6 +35,9 @@ plg = f'''<?xml version="1.0" standalone="yes"?>
 
 <CHANGES>
 ###{VERSION}
+- Updating now replaces the installed files; before, the old ones kept running until a reboot
+
+###2026.12.22
 - Actions are accepted from POST requests only, so a link cannot run the boot script
 
 ###2026.12.20b
@@ -49,6 +52,8 @@ plg = f'''<?xml version="1.0" standalone="yes"?>
 
 <FILE Run="/bin/bash">
 <INLINE>
+# Unraid skips inline files that already exist, so clear the old ones or an update keeps running them
+rm -rf /usr/local/emhttp/plugins/kernelmods
 mkdir -p /boot/config/plugins/kernelmods
 [ -f /boot/config/plugins/kernelmods/modules.conf ] || echo "# Managed by the Kernel Modules plugin: name|load at boot (1/0)|parameters" &gt; /boot/config/plugins/kernelmods/modules.conf
 </INLINE>
