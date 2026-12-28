@@ -2,7 +2,7 @@
 """Builds kernelmods.plg (self-contained: all files are inlined) from ./src."""
 import pathlib, sys
 
-VERSION = "2026.12.22a"
+VERSION = "2026.12.28"
 root = pathlib.Path(__file__).parent
 src = root / "src"
 DEST = "/usr/local/emhttp/plugins/kernelmods"
@@ -11,6 +11,7 @@ files = [
     ("KernelModules.page", "0644"),
     ("include/exec.php", "0644"),
     ("scripts/apply.sh", "0755"),
+    ("README.md", "0644"),
 ]
 
 parts = []
@@ -35,6 +36,9 @@ plg = f'''<?xml version="1.0" standalone="yes"?>
 
 <CHANGES>
 ###{VERSION}
+- The Plugins page now shows the plugin as Kernel Modules instead of kernelmods.
+
+###2026.12.22a
 - Updating now replaces the installed files; before, the old ones kept running until a reboot
 
 ###2026.12.22

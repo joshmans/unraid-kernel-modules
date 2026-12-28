@@ -4,12 +4,15 @@
 <!ENTITY author "joshmans">
 <!ENTITY github "joshmans/unraid-kernel-modules">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/kernelmods.plg">
-<!ENTITY version "2026.12.22a">
+<!ENTITY version "2026.12.28">
 <!ENTITY launch "Utilities/KernelModules">
 ]>
 <PLUGIN name="&name;" author="&author;" version="&version;" launch="&launch;" pluginURL="&pluginURL;" support="https://github.com/&github;/issues" icon="microchip" min="6.12.0">
 
 <CHANGES>
+###2026.12.28
+- The Plugins page now shows the plugin as Kernel Modules instead of kernelmods.
+
 ###2026.12.22a
 - Updating now replaces the installed files; before, the old ones kept running until a reboot
 
@@ -374,6 +377,12 @@ while IFS='|' read -r name enabled params || [ -n "$name" ]; do
   fi
 done < "$CONF"
 exit $rc
+]]></INLINE>
+</FILE>
+<FILE Name="/usr/local/emhttp/plugins/kernelmods/README.md" Mode="0644">
+<INLINE><![CDATA[**Kernel Modules**
+
+Manage optional kernel drivers from the web UI.
 ]]></INLINE>
 </FILE>
 
